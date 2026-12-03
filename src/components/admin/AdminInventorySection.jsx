@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Package, Search, RefreshCw, AlertTriangle, CheckCircle,
-  X, AlertCircle, Edit2, Boxes, Download, FileText, LayoutGrid, List, Plus, Minus
+  X, AlertCircle, Edit2, Trash2, Boxes, Download, FileText, LayoutGrid, List, Plus, Minus
 } from 'lucide-react';
 import { exportInventoryPDF } from '../../utils/pdfExportHelper';
 
@@ -57,12 +57,37 @@ export default function AdminInventorySection({ token, API_BASE_URL }) {
     }
   };
 
-  useEffect(() => {
+    useEffect(() => {
     fetchInventory(false);
     // Real-time live inventory polling
-    const interval = setInterval(() => fetchInventory(true), 8000);
+    const interval = setInterval(() => fetchInventory(true), 30000);
     return () => clearInterval(interval);
   }, []);
+
+  // Delete a product permanently
+  const handleDeleteProduct = async (productId, productName) => {
+    const confirmed = window.confirm(
+      `Delete "${productName}"? This cannot be undone and will remove all its sizes/stock.`
+    );
+    if (!confirmed) return;
+
+    try {
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const res = await fetch(`${API_BASE_URL}/api/products/${productId}`, {
+        method: 'DELETE',
+        headers,
+      });
+      const data = await res.json();
+
+      if (res.ok && (data.success !== false)) {
+        fetchInventory(true);
+      } else {
+        alert(data.message || 'Failed to delete product.');
+      }
+    } catch (err) {
+      alert(err.message || 'Network error while deleting product.');
+    }
+  };
 
   // Group variants into unique products with their size-wise inventory
   const groupedProducts = useMemo(() => {
@@ -535,13 +560,23 @@ export default function AdminInventorySection({ token, API_BASE_URL }) {
                     <span style={{ fontSize: '12px', color: 'var(--miraya-muted)' }}>
                       Total Units: <strong style={{ color: 'var(--miraya-text)' }}>{product.totalStock}</strong>
                     </span>
-                    <button
-                      className="btn btn-outline"
-                      style={{ minHeight: '30px', padding: '0 12px', fontSize: '12px' }}
-                      onClick={() => handleOpenEditProduct(product)}
-                    >
-                      <Edit2 size={12} /> Edit Stock
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        className="btn btn-outline"
+                        style={{ minHeight: '30px', padding: '0 12px', fontSize: '12px', color: '#c0392b', borderColor: '#c0392b' }}
+                        onClick={() => handleDeleteProduct(product.id, product.name)}
+                        title="Delete product"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                      <button
+                        className="btn btn-outline"
+                        style={{ minHeight: '30px', padding: '0 12px', fontSize: '12px' }}
+                        onClick={() => handleOpenEditProduct(product)}
+                      >
+                        <Edit2 size={12} /> Edit Stock
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -606,13 +641,23 @@ export default function AdminInventorySection({ token, API_BASE_URL }) {
                       </td>
 
                       <td style={{ textAlign: 'right' }}>
-                        <button
-                          className="btn btn-secondary"
-                          style={{ minHeight: '32px', padding: '0 12px' }}
-                          onClick={() => handleOpenEditProduct(parentProd, v)}
-                        >
-                          <Edit2 size={13} /> Edit Stock
-                        </button>
+                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                          <button
+                            className="btn btn-outline"
+                            style={{ minHeight: '32px', padding: '0 12px', color: '#c0392b', borderColor: '#c0392b' }}
+                            onClick={() => handleDeleteProduct(parentProd.id, parentProd.name)}
+                            title="Delete product"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                          <button
+                            className="btn btn-secondary"
+                            style={{ minHeight: '32px', padding: '0 12px' }}
+                            onClick={() => handleOpenEditProduct(parentProd, v)}
+                          >
+                            <Edit2 size={13} /> Edit Stock
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

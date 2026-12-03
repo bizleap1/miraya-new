@@ -1,0 +1,10 @@
+node_modules
+.next
+/miraya-backend
+/backup-extra
+/*.png
+/*.jpg
+/*.md
+/*.cjs
+/meta_catalog.csv
+/.env.local

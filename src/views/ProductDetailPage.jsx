@@ -12,6 +12,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
 import CheckoutModal from '../components/CheckoutModal';
+import { trackPixel } from '../utils/metaPixel';
 import WhatsAppOrderModal from '../components/WhatsAppOrderModal';
 import { useStoreSettings } from '../context/StoreSettingsContext';
 import { useSocket } from '../context/SocketContext';
@@ -148,6 +149,24 @@ const ProductDetailPage = ({ initialProduct: ssrProduct }) => {
       clearTimeout(timer);
     };
   }, [id, lenis]);
+
+  // Meta Pixel: ViewContent (once per product)
+  const viewedPixelId = useRef(null);
+  useEffect(() => {
+    if (!product || !product.id) return;
+    if (viewedPixelId.current === String(product.id)) return;
+    viewedPixelId.current = String(product.id);
+    const priceNum = typeof product.price === 'number'
+      ? product.price
+      : parseInt(String(product.price || '0').replace(/[^\d]/g, ''), 10) || 0;
+    trackPixel('ViewContent', {
+      content_type: 'product',
+      content_ids: [String(product.id)],
+      content_name: product.title || product.name || 'Outfit',
+      value: priceNum,
+      currency: 'INR',
+    });
+  }, [product?.id]);
 
   useEffect(() => {
     let isSubscribed = true;

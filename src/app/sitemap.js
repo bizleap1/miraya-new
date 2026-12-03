@@ -1,14 +1,22 @@
 import { getAllProducts, getAllCategories } from '../lib/catalog';
 
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap() {
   const baseUrl = 'https://www.mirayabygarima.com';
 
-  const [products, categories] = await Promise.all([
-    getAllProducts(),
-    getAllCategories(),
-  ]);
+  let products = [];
+  let categories = [];
 
-  // Static core routes
+  try {
+    [products, categories] = await Promise.all([
+      getAllProducts(),
+      getAllCategories(),
+    ]);
+  } catch (error) {
+    console.warn('[Sitemap] Failed to load catalog:', error);
+  }
+
   const staticRoutes = [
     {
       url: `${baseUrl}/`,
@@ -60,7 +68,6 @@ export default async function sitemap() {
     },
   ];
 
-  // Category routes
   const categoryRoutes = categories.map((cat) => ({
     url: `${baseUrl}/collection/${cat.slug}`,
     lastModified: new Date(),
@@ -68,10 +75,11 @@ export default async function sitemap() {
     priority: 0.8,
   }));
 
-  // Product routes
   const productRoutes = products.map((prod) => ({
     url: `${baseUrl}/product/${prod.category || 'indo-western'}/${prod.id}`,
-    lastModified: prod.updatedAt ? new Date(prod.updatedAt) : new Date(),
+    lastModified: prod.updatedAt
+      ? new Date(prod.updatedAt)
+      : new Date(),
     changeFrequency: 'weekly',
     priority: 0.9,
   }));

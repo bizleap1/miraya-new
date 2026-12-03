@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -34,6 +34,7 @@ import { useToast } from '../context/ToastContext';
 import { useLoading } from '../context/LoadingContext';
 import { useStoreSettings } from '../context/StoreSettingsContext';
 import API_URL from '../config';
+import { trackPixel, pixelContents } from '../utils/metaPixel';
 import { getProductImage } from '../utils/imageHelper';
 import './CheckoutPage.css';
 
@@ -306,6 +307,22 @@ const CheckoutPage = () => {
   const packagingCharge = 0; // Complimentary Luxury Silk Box
   const shippingCharge = 0; // Free Insured Express Courier
   const finalTotal = Math.max(0, subtotal - couponDiscount + packagingCharge + shippingCharge);
+
+  // Meta Pixel: InitiateCheckout (fires once when checkout opens with items)
+  const initiateFired = useRef(false);
+  useEffect(() => {
+    if (initiateFired.current || checkoutItems.length === 0) return;
+    initiateFired.current = true;
+    const contents = pixelContents(checkoutItems);
+    trackPixel('InitiateCheckout', {
+      value: Number(finalTotal),
+      currency: 'INR',
+      content_type: 'product',
+      content_ids: contents.map((c) => c.id),
+      contents,
+      num_items: contents.reduce((a, c) => a + c.quantity, 0),
+    });
+  }, [checkoutItems]);
   
   // 18% GST Breakdown (Inclusive)
   const gstInclusiveAmount = Math.round((finalTotal * 18) / 118);
@@ -594,6 +611,14 @@ const CheckoutPage = () => {
                 clearCart();
               }
 
+              trackPixel('Purchase', {
+                value: Number(finalTotal),
+                currency: 'INR',
+                content_type: 'product',
+                content_ids: pixelContents(checkoutItems).map((c) => c.id),
+                contents: pixelContents(checkoutItems),
+                num_items: pixelContents(checkoutItems).reduce((a, c) => a + c.quantity, 0),
+              });
               setOrderSuccess(verifyData.order || { id: razorpayOrderId, total: finalTotal, payment_id: response.razorpay_payment_id });
               window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
               toast.success('Congratulations! Your luxury payment was verified and order is confirmed.', 'PAYMENT SUCCESSFUL');
@@ -686,6 +711,14 @@ const CheckoutPage = () => {
         clearCart();
       }
 
+      trackPixel('Purchase', {
+        value: Number(finalTotal),
+        currency: 'INR',
+        content_type: 'product',
+        content_ids: pixelContents(checkoutItems).map((c) => c.id),
+        contents: pixelContents(checkoutItems),
+        num_items: pixelContents(checkoutItems).reduce((a, c) => a + c.quantity, 0),
+      });
       setOrderSuccess(data.order || data);
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       toast.success('Congratulations! Your luxury order has been confirmed.', 'ORDER CONFIRMED');

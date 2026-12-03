@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import API_URL from '../config';
 import { getProductImage } from '../utils/imageHelper';
+import { trackPixel } from '../utils/metaPixel';
 import { useLoading } from './LoadingContext';
 import { useSocket } from './SocketContext';
 
@@ -148,6 +149,16 @@ export const CartProvider = ({ children }) => {
         );
       }
       return [...prev, { ...safeProduct, selectedSize: targetSize, qty }];
+    });
+
+    // Meta Pixel: AddToCart
+    trackPixel('AddToCart', {
+      content_type: 'product',
+      content_ids: [String(safeProduct.id)],
+      content_name: safeProduct.title,
+      contents: [{ id: String(safeProduct.id), quantity: Number(qty) || 1, item_price: numericPrice }],
+      value: numericPrice * (Number(qty) || 1),
+      currency: 'INR',
     });
 
     try {
